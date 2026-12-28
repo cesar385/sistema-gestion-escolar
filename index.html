@@ -4924,6 +4924,7 @@ function checkDesignacionesVencidas(){
   // «STF» es la sigla de «Sup. Término Fijo»: se unifica para que se agrupen y cuenten juntas.
   conjuntos.forEach(data=>{ ['designaciones','plazas'].forEach(k=>(data[k]||[]).forEach(x=>{ if(x&&x.caracter==='STF'){ x.caracter='Sup. Término Fijo'; cambios++; } })); });
   try{ cambios+=sgeUnificarAntiguedades(); }catch(e){}
+  try{ cambios+=sgeVincularUsuariosPorDni(); }catch(e){}
   try{ cambios+=sgeUnificarCredenciales(); }catch(e){}
   conjuntos.forEach(data=>{
     (data.designaciones||[]).forEach(d=>{
@@ -18021,6 +18022,35 @@ function crdCredencialTabHTML(ag,rc){
   return banner+crdAvisoPeriodo(ag)+`<div style="background:#e5e7eb;padding:14px;border-radius:10px;overflow:auto;max-height:min(66vh,620px);border:1px solid #d1d5db">${crdPaginaHTML(ag,v)}</div>`;
 }
 
+// ── Vincular cuentas con su legajo por DNI ─────────────────────────────────
+// Si una cuenta de docente o preceptor/a no está vinculada (o le falta alguna
+// institución) y hay un legajo con su mismo DNI en una institución, se vinculan:
+// así el usuario ve su legajo, designaciones y servicios sin pasos manuales.
+function sgeVincularUsuariosPorDni(){
+  let cambios=0;
+  (USUARIOS||[]).forEach(u=>{
+    if(!u||u.estado==='inactivo') return;
+    const campo=u.rol==='preceptor'?'preceptorId':(['docente','director','secretario','vicedirector'].includes(u.rol)?'docenteId':null);
+    if(!campo) return;
+    const dni=_normDni((u.datosPersonales||{}).dni||u.dni); if(!dni) return;
+    const col=campo==='preceptorId'?'preceptores':'docentes';
+    const hallados=[];
+    (INSTITUCIONES||[]).forEach(inst=>{ const d=INST_DATA[inst.id]; if(!d) return;
+      const p=(d[col]||[]).find(x=>_normDni(x.dni)===dni); if(p) hallados.push({institucionId:inst.id,[campo]:p.id}); });
+    if(!hallados.length) return;
+    if(u.institucionId==null){   // sin institución: se vincula a la primera donde está
+      u.institucionId=hallados[0].institucionId; u[campo]=hallados[0][campo]; cambios++;
+    } else if(u[campo]==null){
+      const h=hallados.find(x=>x.institucionId===u.institucionId); if(h){ u[campo]=h[campo]; cambios++; }
+    }
+    const otros=hallados.filter(h=>!(h.institucionId===u.institucionId&&h[campo]===u[campo]));
+    if(otros.length&&campo==='docenteId'){
+      if(!Array.isArray(u.instituciones)) u.instituciones=[{institucionId:u.institucionId,docenteId:u.docenteId}];
+      otros.forEach(h=>{ if(!u.instituciones.some(v=>v.institucionId===h.institucionId&&v.docenteId===h.docenteId)){ u.instituciones.push(h); cambios++; } });
+    }
+  });
+  return cambios;
+}
 // ── Credenciales únicas por persona en todas las instituciones ─────────────
 // Un/a agente con el mismo DNI (docente o preceptor/a) tiene una sola
 // credencial con los mismos títulos, antecedentes, competencias y puntajes en
