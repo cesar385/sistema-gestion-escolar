@@ -9892,6 +9892,79 @@ function irACargarTramite(rubro){
   },0);
 }
 
+// ── Cargar trámite: traer datos por DNI desde todo el sistema ──────────────
+// Busca primero en los legajos de esta institución; si no está, en los
+// legajos docentes y de preceptores/as de las demás instituciones y en las
+// cuentas de usuario. Si lo encuentra afuera, crea su legajo acá con esos
+// datos (vinculado al de origen y a su cuenta) y lo deja elegido.
+function ctHallazgosDni(dni){
+  const out=[];
+  (INSTITUCIONES||[]).forEach(inst=>{ if(String(inst.id)===String(currentInstitucionId)) return; const D=INST_DATA[inst.id]; if(!D) return;
+    (D.docentes||[]).forEach(d=>{ if(_normDni(d.dni)===dni) out.push({tipo:'docente',instId:inst.id,inst:inst.nombre,obj:d}); });
+    (D.preceptores||[]).forEach(d=>{ if(_normDni(d.dni)===dni) out.push({tipo:'preceptor',instId:inst.id,inst:inst.nombre,obj:d}); });
+  });
+  if(!out.length) (USUARIOS||[]).forEach(u=>{ const dp=u.datosPersonales||{}; if(_normDni(dp.dni||u.dni)===dni) out.push({tipo:'usuario',inst:'Cuenta de usuario',obj:u,dp}); });
+  return out;
+}
+function ctBuscarPorDni(){
+  const el=document.getElementById('f-ct-dni'); const dni=_normDni(el&&el.value);
+  if(dni.length<7){ showToast('⚠️ Escribí un DNI válido (7 u 8 números).'); return; }
+  const loc=(DB.docentes||[]).find(d=>_normDni(d.dni)===dni);
+  if(loc){
+    if(loc.estado==='baja'){ showToast('⚠️ Ese DNI tiene legajo en esta institución pero está dado de baja.'); return; }
+    ctElegirDocente(loc.id); showToast('✅ '+loc.nombre+' — legajo de esta institución'); return;
+  }
+  const H=ctHallazgosDni(dni);
+  if(!H.length){ showToast('🔎 No hay ningún agente con DNI '+formatoDNI(dni)+' en el sistema.'); return; }
+  window._ctHallazgos=H;
+  const nom=h=>h.tipo==='usuario'?((h.dp.apellido&&h.dp.nombres)?h.dp.apellido+', '+h.dp.nombres:h.obj.nombre):h.obj.nombre;
+  const fila=(h,i)=>`<div style="display:flex;align-items:center;gap:10px;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-bottom:8px">
+     <div style="flex:1;font-size:13px"><div style="font-weight:800;color:#1e293b">${crdEsc(nom(h))}</div>
+     <div style="color:#64748b;font-size:12px">DNI ${crdEsc(formatoDNI(dni))} · ${h.tipo==='preceptor'?'Preceptor/a':h.tipo==='usuario'?'Sin legajo':'Docente'} · ${crdEsc(h.inst)}${h.obj.cuil?' · CUIL '+crdEsc(h.obj.cuil||''):''}</div></div>
+     <button class="btn btn-primary btn-sm" onclick="ctTraerHallazgo(${i})">Traer datos</button></div>`;
+  const mc=document.getElementById('modal-container'); if(!mc) return;
+  mc.innerHTML=`<div class="modal-overlay" onclick="if(event.target===this) ctCerrarDni()"><div class="modal-box" style="width:560px">
+    <div class="modal-header"><div class="modal-title">Agente encontrado en el sistema</div><button class="modal-close" onclick="ctCerrarDni()">×</button></div>
+    <div style="font-size:12.5px;color:#475569;margin-bottom:12px">El DNI no tiene legajo en esta institución. Al traer los datos se crea su legajo acá con la información cargada en el sistema, vinculado a su cuenta.</div>${H.map(fila).join('')}
+    <div class="form-actions"><button class="btn btn-ghost" onclick="ctCerrarDni()">Cancelar</button></div></div></div>`;
+}
+function ctTraerHallazgo(i){
+  const h=(window._ctHallazgos||[])[i]; if(!h) return;
+  const mat=(document.getElementById('f-d-materia')||{}).value||'';
+  let id=null;
+  if(h.tipo==='docente') id=crearDocenteDesdeOtraInstitucion(h.obj.id,h.instId,mat);
+  else {
+    const src=h.tipo==='preceptor'?h.obj:Object.assign({},h.dp,{nombre:h.obj.nombre});
+    const nombre=(src.apellido&&src.nombres)?src.apellido+', '+src.nombres:(src.nombre||'');
+    id=uid();
+    const campos=['apellido','nombres','dni','cuil','fechaNac','lugarNac','nacionalidad','domicilio','telefono','email','sexo','tituloHab','institucionTit','añoEgreso','otrosTitulos','cursos','cbu','banco','grupoSang','obraSocial','medico','alergias','medicamentos','discapacidad','obs'];
+    const nuevo={id,nombre,materia:mat,estado:'activo',cargo:'',horas:0,fechaIngreso:new Date().toISOString().split('T')[0]};
+    campos.forEach(c=>{ if(src[c]!=null&&src[c]!=='') nuevo[c]=src[c]; });
+    if(h.tipo==='preceptor') nuevo.otrasInstituciones=[{nombre:h.inst,cargo:'Preceptor/a',materia:'',horas:0,desde:h.obj.fechaIngreso||'',hasta:'',estado:'activa'}];
+    DB.docentes.push(nuevo); try{ normalizarDocente(nuevo); }catch(e){}
+    const u=h.tipo==='usuario'?h.obj:(USUARIOS||[]).find(x=>_normDni((x.datosPersonales||{}).dni||x.dni)===_normDni(nuevo.dni));
+    if(u&&['docente','director','secretario','vicedirector'].includes(u.rol)){
+      if(u.institucionId==null){ u.institucionId=currentInstitucionId; u.docenteId=id; }
+      else { if(!Array.isArray(u.instituciones)||!u.instituciones.length) u.instituciones=[{institucionId:u.institucionId,docenteId:u.docenteId}];
+        if(!u.instituciones.some(v=>v.institucionId===currentInstitucionId&&v.docenteId===id)) u.instituciones.push({institucionId:currentInstitucionId,docenteId:id}); }
+    }
+  }
+  if(!id){ showToast('⚠️ No se pudo traer el legajo.'); return; }
+  ctCerrarDni();
+  guardarEstado();
+  const d=DB.docentes.find(x=>x.id===id);
+  ctElegirDocente(id);
+  showToast('✅ Datos traídos: '+(d?d.nombre:'')+' — se creó su legajo en esta institución');
+}
+function ctCerrarDni(){ const mc=document.getElementById('modal-container'); if(mc) mc.innerHTML=''; }
+function ctElegirDocente(id){
+  const sel=document.getElementById('f-ct-doc'); if(!sel) return;
+  const d=DB.docentes.find(x=>x.id===id); if(!d) return;
+  if(![...sel.options].some(o=>o.value===String(id))){ const o=document.createElement('option'); o.value=id; o.textContent=d.nombre+(d.dni?' — DNI '+d.dni:''); sel.appendChild(o); }
+  sel.value=String(id); if(wizTramite) wizTramite.docenteId=id;
+  actualizarDatosDocCargarTramite();
+}
+
 function actualizarDatosDocCargarTramite(){
   const docId=parseInt(v('f-ct-doc'))||null;
   const doc=docId?DB.docentes.find(d=>d.id===docId):null;
@@ -10533,7 +10606,7 @@ function renderPaso1Caratula(){
         <div>${formGroup('Fecha desde (del trámite)',inputH('f-ct-desde','date',wizTramite.desde||'').replace('<input','<input onchange="wizRefrescarPlazasDesig()"'),true)}</div>
       </div>
       <div class="form-grid-2">
-        <div>${formGroup('DNI',`<input id="f-ct-dni" type="text" class="form-input" value="" readonly style="background:#f1f5f9">`)}</div>
+        <div>${formGroup('DNI',`<div style="display:flex;gap:6px"><input id="f-ct-dni" type="text" inputmode="numeric" class="form-input" value="" placeholder="Escribí el DNI y traé los datos" onkeydown="if(event.key==='Enter'){event.preventDefault();ctBuscarPorDni()}" style="flex:1"><button type="button" class="btn btn-primary btn-sm" onclick="ctBuscarPorDni()" style="white-space:nowrap">🔎 Traer datos</button></div><div style="font-size:11px;color:#64748b;margin-top:3px">Busca en todo el sistema, aunque el/la agente no sea de esta institución.</div>`)}</div>
         <div>${formGroup('Sexo',`<input id="f-ct-sexo" type="text" class="form-input" value="" readonly style="background:#f1f5f9">`)}</div>
       </div>
     </div>
