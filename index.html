@@ -5593,7 +5593,7 @@ function openNuevaPlaza(){
       ${formGroup('Curso',inputH('fp-curso','text','','ej: 3°A'))}
     </div>
     <div class="form-grid-2">
-      ${formGroup('Nivel',selectH('fp-nivel',['Secundario','Primario','Superior'].map(n=>`<option value="${n}">${n}</option>`).join('')))}
+      ${formGroup('Nivel',selectH('fp-nivel',NIVELES_INST.map(n=>`<option value="${n}"${n===((instActual()||{}).nivel||'Secundario')?' selected':''}>${n}</option>`).join('')))}
       ${formGroup('Fecha de creación',inputH('fp-creacion','date',new Date().toISOString().split('T')[0]))}
     </div>
     <div style="background:#f8fafc;border-radius:8px;padding:14px;margin-bottom:12px">
@@ -5688,7 +5688,7 @@ function openEditPlaza(id){
       ${formGroup('Curso',inputH('fp-curso','text',p.curso))}
     </div>
     <div class="form-grid-2">
-      ${formGroup('Nivel',selectH('fp-nivel',['Secundario','Primario','Superior'].map(n=>`<option value="${n}"${n===p.nivel?' selected':''}>${n}</option>`).join('')))}
+      ${formGroup('Nivel',selectH('fp-nivel',NIVELES_INST.map(n=>`<option value="${n}"${n===p.nivel?' selected':''}>${n}</option>`).join('')))}
       ${formGroup('Fecha de creación',inputH('fp-creacion','date',p.fechaCreacion))}
     </div>
     <div style="background:#f8fafc;border-radius:8px;padding:14px;margin-bottom:12px">
@@ -5963,7 +5963,7 @@ function openSolicitarPlaza(){
     </div>
     <div class="form-grid-2">
       ${formGroup('Materia / Espacio Curricular <span style="color:#ef4444">*</span>',inputH('fsp-materia','text',''))}
-      ${formGroup('Nivel',selectH('fsp-nivel',['Secundario','Primario','Superior'].map(n=>`<option value="${n}">${n}</option>`).join('')))}
+      ${formGroup('Nivel',selectH('fsp-nivel',NIVELES_INST.map(n=>`<option value="${n}"${n===((instActual()||{}).nivel||'Secundario')?' selected':''}>${n}</option>`).join('')))}
     </div>
     <div class="form-grid-3">
       ${formGroup('Turno',selectH('fsp-turno',TURNOS.map(t=>`<option value="${t}">${t}</option>`).join('')))}
@@ -6015,7 +6015,7 @@ function openAprobarSolicitud(id, instId){
       ${formGroup('Curso',inputH('fp-curso','text',s.curso||''))}
     </div>
     <div class="form-grid-2">
-      ${formGroup('Nivel',selectH('fp-nivel',['Secundario','Primario','Superior'].map(n=>`<option value="${n}"${n===s.nivel?' selected':''}>${n}</option>`).join('')))}
+      ${formGroup('Nivel',selectH('fp-nivel',NIVELES_INST.map(n=>`<option value="${n}"${n===s.nivel?' selected':''}>${n}</option>`).join('')))}
       ${formGroup('Fecha de creación',inputH('fp-creacion','date',new Date().toISOString().split('T')[0]))}
     </div>
     ${formGroup('Observación de aprobación (opcional)',`<textarea id="fsp-respuesta" class="form-input" style="min-height:50px" placeholder="Comentario para quien solicitó la plaza"></textarea>`)}
