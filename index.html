@@ -2393,7 +2393,8 @@ function _bootApp(){
 }
 function doLogout(){
   _accesoSec=null; try{ const vb=document.getElementById('btn-volver-panel'); if(vb) vb.remove(); }catch(e){}
-  ptFamUid=null; try{ const b=document.getElementById('topbar-familia'); if(b) b.remove(); }catch(e){}
+  ptFamUid=null; try{ const b=document.getElementById('topbar-familia'); if(b) b.remove(); const bp=document.getElementById('topbar-portales'); if(bp) bp.remove(); }catch(e){}
+  if(currentUser&&currentUser._portal){ const b=sgeCuentaBase(); if(b) currentUser=b; }
   guardarEstadoInmediato();
   olvidarSesion();
   currentUser=null;
@@ -2509,6 +2510,7 @@ function renderTopbar(){
 
   // Campana solo para docentes
   try{ ptBotonFamilia(); }catch(e){}
+  try{ sgeBotonPortales(); }catch(e){}
   const bell=document.getElementById('topbar-bell');
   if(currentUser.rol==='docente'){ bell.style.display='block'; actualizarBadgeNotif(); }
   else { bell.style.display='none'; }
@@ -16976,6 +16978,67 @@ function acConfirmarAsist(){
 let ptF={};
 const PT_MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const PT_CARD='background:#fff;border-radius:14px;box-shadow:0 1px 6px rgba(0,0,0,.07);padding:18px;';
+// ── Portales por institución y rol ─────────────────────────────────────────
+// Una misma persona puede tener distinto rol en cada institución (p. ej.
+// Director/a en una y Secretario/a o Docente en otra). El rol de cada
+// institución sale de su cuenta y de sus designaciones activas allí.
+function sgeCuentaBase(){ return (_sgeCuentaActual&&_sgeCuentaActual.tipo==='usuario')?_sgeCuentaActual.cuenta:null; }
+function sgeRolDeDesignaciones(D,docId){
+  const des=((D&&D.designaciones)||[]).filter(x=>x.docenteId===docId&&['activa','licencia'].includes(x.estado)&&!(x.hasta&&x.hasta<new Date().toISOString().slice(0,10)));
+  const txt=des.map(x=>{ const pl=((D.plazas)||[]).find(p=>p.id===x.plazaId)||{}; return crdNorm((x.cargo||'')+' '+(pl.materia||'')+' '+(pl.cargo||'')); }).join(' | ');
+  if(/director|rector|regente/.test(txt)) return 'director';
+  if(/secretari/.test(txt)) return 'secretario';
+  if(/preceptor/.test(txt)) return 'preceptor';
+  return des.length?'docente':null;
+}
+function sgePortalesDe(base){
+  if(!base) return [];
+  const out=[], vistos=new Set();
+  const add=(p)=>{ const k=p.rol+'|'+p.institucionId; if(vistos.has(k)) return; vistos.add(k); out.push(p); };
+  if(base.institucionId!=null) add({rol:base.rol,institucionId:base.institucionId,docenteId:base.docenteId,preceptorId:base.preceptorId,base:true});
+  if(['docente','director','secretario','vicedirector'].includes(base.rol)){
+    docenteInstituciones(base).forEach(v=>{ if(v.institucionId==null||v.docenteId==null) return;
+      const D=INST_DATA[v.institucionId]; if(!D) return;
+      const rol=sgeRolDeDesignaciones(D,v.docenteId)||(v.institucionId===base.institucionId?null:'docente'); if(!rol) return;
+      if(v.institucionId===base.institucionId&&rol===base.rol) return;
+      add({rol,institucionId:v.institucionId,docenteId:v.docenteId});
+    });
+  }
+  return out;
+}
+function sgeNombreInst(id){ const i=(INSTITUCIONES||[]).find(x=>String(x.id)===String(id)); return i?i.nombre:'—'; }
+function sgePortalActual(){ return {rol:currentUser&&currentUser.rol,institucionId:currentUser&&currentUser.institucionId}; }
+function sgePortalesModal(){
+  const base=sgeCuentaBase(); const L=sgePortalesDe(base); if(L.length<2) return;
+  const act=sgePortalActual();
+  const card=(p,i)=>{ const on=p.rol===act.rol&&String(p.institucionId)===String(act.institucionId)&&!ptFam(); const c=SIDEBAR_COLOR[p.rol]||'#1a3a5c';
+    return `<button onclick="sgeCambiarPortal(${i})" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:${on?c:'#fff'};color:${on?'#fff':'#1e293b'};border:2px solid ${c};border-radius:12px;padding:12px 14px;margin-bottom:8px;cursor:pointer;font-family:inherit">
+      <span style="font-size:22px">${{director:'🏫',secretario:'🗂️',docente:'👩‍🏫',preceptor:'🧭'}[p.rol]||'👤'}</span>
+      <span style="flex:1"><span style="display:block;font-weight:900;font-size:14px">${ROL_LABEL[p.rol]||p.rol}</span><span style="display:block;font-size:12.5px;opacity:.85">${crdEsc(sgeNombreInst(p.institucionId))}</span></span>${on?'<span style="font-size:11px;font-weight:800">● Actual</span>':''}</button>`; };
+  const fam=ptRolesConHijos().includes(base.rol)?`<button onclick="closeModal();if(!ptFam())ptToggleFamilia()" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:${ptFam()?ROL_COLOR.padre:'#fff'};color:${ptFam()?'#fff':'#1e293b'};border:2px solid ${ROL_COLOR.padre};border-radius:12px;padding:12px 14px;cursor:pointer;font-family:inherit"><span style="font-size:22px">👨‍👩‍👧</span><span style="flex:1"><span style="display:block;font-weight:900;font-size:14px">Portal Familia</span><span style="display:block;font-size:12.5px;opacity:.85">Seguimiento de tus hijos/as</span></span></button>`:'';
+  showModal('Elegí el portal',`<div style="font-size:12.5px;color:#475569;margin-bottom:12px">Tenés distintos roles según la institución. Elegí con cuál querés trabajar.</div>${L.map(card).join('')}${fam}`);
+}
+function sgeCambiarPortal(i){
+  const base=sgeCuentaBase(); const p=sgePortalesDe(base)[i]; if(!p) return;
+  ptFamUid=null; padreHijoSel=null;
+  if(p.base) currentUser=base;
+  else currentUser=Object.assign({},base,{rol:p.rol,institucionId:p.institucionId,docenteId:p.docenteId!=null?p.docenteId:base.docenteId,preceptorId:p.preceptorId||null,_portal:true});
+  currentInstitucionId=p.institucionId;
+  if(!INST_DATA[p.institucionId]) INST_DATA[p.institucionId]=createEmptyInstData();
+  DB=INST_DATA[p.institucionId];
+  try{ closeModal(); }catch(e){}
+  try{ const vb=document.getElementById('btn-volver-panel'); if(vb) vb.remove(); }catch(e){}
+  renderTopbar(); currentSection=null; renderApp();
+  showToast(`🔄 Portal ${ROL_LABEL[p.rol]||p.rol} — ${sgeNombreInst(p.institucionId)}`);
+}
+function sgeBotonPortales(){
+  const out=document.getElementById('topbar-portales'); const base=sgeCuentaBase();
+  const ok=base&&sgePortalesDe(base).length>1;
+  if(!ok){ if(out) out.remove(); return; }
+  let b=out; if(!b){ b=document.createElement('button'); b.id='topbar-portales'; b.className='btn btn-ghost btn-sm'; b.style.marginRight='8px'; b.onclick=sgePortalesModal;
+    const ref=document.getElementById('topbar-familia')||document.querySelector('.btn-logout'); if(ref&&ref.parentElement) ref.parentElement.insertBefore(b,ref); }
+  b.textContent='🔄 Cambiar portal';
+}
 let ptFamUid=null; // id del usuario (docente, preceptor, etc.) que está mirando el Portal Familia
 function ptFam(){ return !!currentUser&&(currentUser.rol==='padre'||ptFamUid===currentUser.id); }
 function ptRC(){ return ptFam()?ROL_COLOR.padre:(ROL_COLOR[currentUser&&currentUser.rol]||'#3a1a5c'); }
