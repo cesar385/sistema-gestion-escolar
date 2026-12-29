@@ -84,7 +84,7 @@ const fake = {
 
 const vc = new VirtualConsole();
 vc.on('jsdomError', (e) => console.log('JSDOM ERR', e.message));
-const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'https://cesar385.github.io/sge-secundaria/', virtualConsole: vc,
+const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'https://cesar385.github.io/sistema-gestion-escolar/', virtualConsole: vc,
   beforeParse(w) {
     w.__fake = fake;
     w.fetch = async (url, o) => { log.push(['FETCH', url.split('/').pop(), JSON.parse(o.body).accion]); return { json: async () => ({ ok: true }), status: 200 }; };

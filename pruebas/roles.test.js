@@ -4,7 +4,7 @@ let html=fs.readFileSync(R+'/index.html','utf8').replace(/<meta http-equiv="Cont
 html=html.replace('<script src="js/sge-config.js"></script>','<script>'+fs.readFileSync(R+'/js/sge-config.js','utf8')+'</script>')
  .replace(/<script src="vendor\/supabase-[^"]+"[^>]*><\/script>/,'').replace('<script src="js/sge-supabase.js"></script>','');
 const vc=new VirtualConsole(); vc.on('jsdomError',e=>{ if(!/Not implemented/.test(e.message)) console.log('ERR',e.message) });
-const d=new JSDOM(html,{runScripts:'dangerously',url:'https://cesar385.github.io/sge-secundaria/',virtualConsole:vc,beforeParse(w){w.fetch=async()=>({ok:false,json:async()=>({})});w.alert=m=>console.log('ALERT',m);}});
+const d=new JSDOM(html,{runScripts:'dangerously',url:'https://cesar385.github.io/sistema-gestion-escolar/',virtualConsole:vc,beforeParse(w){w.fetch=async()=>({ok:false,json:async()=>({})});w.alert=m=>console.log('ALERT',m);}});
 const ok=(c,m)=>console.log(c?'ok ':'FALLA', m);
 setTimeout(()=>{ const w=d.window, E=c=>w.eval(c);
 E(`INSTITUCIONES.push({id:500,nombre:'EPJA N°8',estado:'activa'},{id:501,nombre:'Instituto Regional Federal',estado:'activa'});

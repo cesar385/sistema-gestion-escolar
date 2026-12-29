@@ -63,7 +63,7 @@ supabaseKey: 'sb_publishable_...',
 ## 5. Importar los datos (una sola vez)
 
 1. Publicá el sitio con los cambios (subí los archivos a GitHub).
-2. Abrí `https://cesar385.github.io/sge-secundaria/migrar.html`.
+2. Abrí `https://cesar385.github.io/sistema-gestion-escolar/migrar.html`.
 3. Elegí el archivo de backup del paso 0 (o "usar los datos guardados en este navegador" si estás en la computadora donde trabajás siempre).
 4. Pegá el token `SGE_IMPORT_TOKEN` y tocá **Importar**. Revisá el informe: instituciones, registros, cuentas y omitidos.
 5. **Borrá el secreto**: `supabase secrets unset SGE_IMPORT_TOKEN` (o desde el panel). Sin el secreto, la función de importación queda inutilizable.

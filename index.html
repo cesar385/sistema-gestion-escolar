@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <!-- Configuración del servidor (Supabase). Ver js/sge-config.js -->
 <script src="js/sge-config.js"></script>
-<title>SGE Secundaria — Sistema de Gestión Escolar</title>
+<title>SGE — Sistema de Gestión Escolar</title>
 <link rel="icon" type="image/png" href="img/favicon-32.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <meta name="theme-color" content="#0e1e2d">
@@ -441,7 +441,7 @@
       <button class="btn btn-primary" style="width:100%;padding:13px;font-size:15px" onclick="doLogin()">Ingresar al Sistema</button>
     </div>
   </div>
-  <div class="sge-footer-login">© <span id="sge-anio-login">2026</span><script>document.getElementById('sge-anio-login').textContent=new Date().getFullYear()</script> SGE Secundaria — Sistema de Gestión Escolar · Powered by <strong>Cesar Danderfert</strong> · <a href="privacidad.html" target="_blank" rel="noopener">Política de privacidad</a></div>
+  <div class="sge-footer-login">© <span id="sge-anio-login">2026</span><script>document.getElementById('sge-anio-login').textContent=new Date().getFullYear()</script> SGE — Sistema de Gestión Escolar · Powered by <strong>Cesar Danderfert</strong> · <a href="privacidad.html" target="_blank" rel="noopener">Política de privacidad</a></div>
 </div>
 
 <!-- APP -->
@@ -453,7 +453,7 @@
           <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
         </svg>
       </button>
-      <img src="img/sge-icono.png" alt="SGE" title="SGE Secundaria" class="topbar-logo">
+      <img src="img/sge-icono.png" alt="SGE" title="SGE" class="topbar-logo">
       <div class="topbar-user">
         <div><div class="topbar-name" id="topbar-name"></div><div class="topbar-rol" id="topbar-rol"></div></div>
       </div>
@@ -1815,7 +1815,7 @@ function descargarBackupJSON(){
   const a = document.createElement('a');
   const fecha = new Date().toISOString().slice(0,19).replace(/[:T]/g,'-');
   a.href = url;
-  a.download = `sge-secundaria-backup-${fecha}.json`;
+  a.download = `sistema-gestion-escolar-backup-${fecha}.json`;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -3111,7 +3111,7 @@ function navigate(sec){
 function sgeFooterHTML(){
   let inst={}; try{ if(currentInstitucionId!=null&&typeof instActual==='function') inst=instActual()||{}; }catch(e){}
   return `<footer class="sge-footer">
-    <span>© ${new Date().getFullYear()} <span class="marca">SGE Secundaria</span> — Sistema de Gestión Escolar${inst.nombre?` <span class="sep">|</span> ${inst.nombre}${inst.cue?' · CUE '+inst.cue:''}`:''}</span>
+    <span>© ${new Date().getFullYear()} <span class="marca">SGE</span> — Sistema de Gestión Escolar${inst.nombre?` <span class="sep">|</span> ${inst.nombre}${inst.cue?' · CUE '+inst.cue:''}`:''}</span>
     <span><a href="privacidad.html" target="_blank" rel="noopener">Política de privacidad</a> <span class="sep">·</span> Datos protegidos por la Ley 25.326 <span class="sep">·</span> Powered by <strong>Cesar Danderfert</strong></span>
   </footer>`;
 }
@@ -3562,7 +3562,7 @@ function pofImprimirPOI(){
     <div class="firma">&nbsp;<small>Sello del establecimiento</small></div>
     <div class="firma">${E(director?director.nombre:'')}<small>Director/a</small></div>
   </div>
-  <div class="pie"><span>${E(inst.nombre||'')}${inst.cue?' · CUE '+E(inst.cue):''} · ${alumnos} alumnos activos · ${divisiones.length} divisiones</span><span>SGE Secundaria · Powered by Cesar Danderfert</span></div>
+  <div class="pie"><span>${E(inst.nombre||'')}${inst.cue?' · CUE '+E(inst.cue):''} · ${alumnos} alumnos activos · ${divisiones.length} divisiones</span><span>SGE · Powered by Cesar Danderfert</span></div>
 </div></body></html>`;
   const w=window.open('','_blank');
   if(!w){ alert('El navegador bloqueó la ventana. Permití las ventanas emergentes para este sitio.'); return; }
@@ -3641,7 +3641,7 @@ function renderAdmin(sec){
           ← Salir de institución
          </button>`
     }` : `
-    <div class="sidebar-label">SGE Secundaria</div>
+    <div class="sidebar-label">SGE</div>
     <div class="sidebar-title">Sistema de Gestión</div>
     <div class="sidebar-sub">Vista Global — Admin</div>`;
 
@@ -3831,7 +3831,7 @@ function renderConfiguracion(){
     <div style="background:#fff;border-radius:12px;padding:20px 24px;box-shadow:0 1px 6px rgba(0,0,0,0.06);margin-bottom:24px">
       <h3 style="font-size:15px;font-weight:800;color:#1a3a5c;margin:0 0 14px">ℹ️ Información del sistema</h3>
       ${[
-        ['Sistema',      'SGE Secundaria — Sistema de Gestión Escolar'],
+        ['Sistema',      'SGE — Sistema de Gestión Escolar'],
         ['Versión',      '2025.1 (vanilla HTML/JS, sin dependencias)'],
         ['Modo',         'Single-file — persistencia local en este navegador'],
         ['Fecha sesión', buildDate],
@@ -10249,7 +10249,7 @@ function verComprobanteTramite(tipoLabel, id, origen='admin'){
         <div style="margin:12px 0;border-top:1px dashed #cbd5e1"></div>
         <div style="line-height:1.9">${extraHTML}</div>
         <div style="margin-top:24px;padding-top:14px;border-top:1px solid #e2e8f0;font-size:11px;color:#94a3b8;text-align:center">
-          Emitido el ${fmtDate(new Date().toISOString().split('T')[0])} — Documento generado por el sistema SGE Secundaria
+          Emitido el ${fmtDate(new Date().toISOString().split('T')[0])} — Documento generado por el sistema SGE
         </div>
       </div>
     </div>`;
@@ -12559,7 +12559,7 @@ function sgeImprimirSeccion(el){
       <div class="sub" style="text-align:right">Emitido el ${hoy.toLocaleDateString('es-AR')} ${hoy.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})}</div></div>
     <div class="ag">${dato('Apellido y nombres',nombre)}${dato('D.N.I.',per.dni)}</div>
     ${c.innerHTML}
-    <div class="pie"><span>SGE Secundaria — Sistema de Gestión Escolar</span><span>Powered by Cesar Danderfert</span></div>
+    <div class="pie"><span>SGE — Sistema de Gestión Escolar</span><span>Powered by Cesar Danderfert</span></div>
   </body></html>`;
   mostrarDocumentoImprimible(html, `${titulo} — ${nombre}`);
 }
@@ -15687,7 +15687,7 @@ window.addEventListener('online', ()=>{ if(sheetsListoParaUsar()) sincronizarShe
 window.addEventListener('focus', ()=>{ if(sheetsListoParaUsar()) sincronizarSheets(); });
 
 if(_seCargoEstadoPrevio){
-  console.log('%c📦 SGE Secundaria: se restauró el estado guardado del navegador.','color:#166534;font-weight:bold');
+  console.log('%c📦 SGE: se restauró el estado guardado del navegador.','color:#166534;font-weight:bold');
 }
 </script>
 <script>
