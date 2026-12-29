@@ -722,7 +722,7 @@ function asegurarRegistroDirectivo(){
   doc = {
     id:uid(), apellido:dp.apellido||apellido, nombres:dp.nombres||nombres, nombre:u.nombre,
     dni:dp.dni||'', sexo:dp.sexo||'', cuil:dp.cuil||'', fechaNac:dp.fechaNac||'', lugarNac:dp.lugarNac||'',
-    nacionalidad:dp.nacionalidad||'Argentina', domicilio:dp.domicilio||'', telefono:dp.telefono||'',
+    nacionalidad:dp.nacionalidad||'Argentina', estadoCivil:dp.estadoCivil||'', domicilio:dp.domicilio||'', telefono:dp.telefono||'',
     email:dp.email||u.email||'', materia:esDir?'Dirección':'Secretaría', estado:'activo', cargo, horas:0,
     fechaIngreso:'', tituloHab:'', institucionTit:'', añoEgreso:'', otrosTitulos:'', cursos:'', escalafon:'',
     cbu:'', banco:'', obs:'', rolInstitucional:u.rol,
@@ -1017,6 +1017,8 @@ function buscarDocenteDuplicado(nombre, dni, excluirId, data){
 // Completa un legajo docente con la misma estructura que los ya registrados
 // (apellido/nombres, datos personales, antigüedad, otras instituciones, documentación).
 // Formato uniforme de documentos: DNI 28.456.789 · CUIL 27-28456789-4
+const ESTADOS_CIVILES=['Soltero/a','Casado/a','Unión convivencial','Divorciado/a','Separado/a','Viudo/a'];
+function estadoCivilSelect(id,val){ return formGroup('Estado civil',`<select id="${id}" class="form-input"><option value="">— Seleccionar —</option>${ESTADOS_CIVILES.map(e=>`<option value="${e}"${val===e?' selected':''}>${e}</option>`).join('')}</select>`); }
 function formatoDNI(v){ const n=String(v||'').replace(/\D/g,''); return (n.length>=7&&n.length<=8)?n.replace(/\B(?=(\d{3})+(?!\d))/g,'.'):String(v||''); }
 function formatoCUIL(v){ const n=String(v||'').replace(/\D/g,''); return n.length===11?`${n.slice(0,2)}-${n.slice(2,10)}-${n.slice(10)}`:String(v||''); }
 function normalizarDocente(d){
@@ -1060,7 +1062,7 @@ function crearDocenteDesdeUsuarioPendiente(usuarioId, materiaInicial=''){
     id:nuevoId, apellido:dp.apellido||'', nombres:dp.nombres||'',
     nombre:nombreNuevo,
     dni:dp.dni||'', cuil:dp.cuil||'', fechaNac:dp.fechaNac||'', lugarNac:dp.lugarNac||'',
-    nacionalidad:dp.nacionalidad||'', domicilio:dp.domicilio||'', telefono:dp.telefono||'', email:dp.email||'',
+    nacionalidad:dp.nacionalidad||'', estadoCivil:dp.estadoCivil||'', domicilio:dp.domicilio||'', telefono:dp.telefono||'', email:dp.email||'',
     materia:materiaInicial||'', estado:'activo', cargo:'', horas:0,
     fechaIngreso:new Date().toISOString().split('T')[0],
     tituloHab:dp.tituloHab||'', institucionTit:dp.institucionTit||'', añoEgreso:dp.añoEgreso||'',
@@ -1132,7 +1134,7 @@ function crearPreceptorDesdeUsuarioPendiente(usuarioId, turnoInicial='Mañana'){
   DB.preceptores.push({
     id:nuevoId, nombre:(dp.apellido&&dp.nombres)?`${dp.apellido}, ${dp.nombres}`:u.nombre,
     apellido:dp.apellido||'', nombres:dp.nombres||'',
-    dni:dp.dni||'', cuil:dp.cuil||'', fechaNac:dp.fechaNac||'', lugarNac:dp.lugarNac||'', nacionalidad:dp.nacionalidad||'',
+    dni:dp.dni||'', cuil:dp.cuil||'', fechaNac:dp.fechaNac||'', lugarNac:dp.lugarNac||'', nacionalidad:dp.nacionalidad||'', estadoCivil:dp.estadoCivil||'',
     domicilio:dp.domicilio||'', telefono:dp.telefono||'', email:dp.email||'',
     cursos:[], turno:turnoInicial, estado:'activo', nroPlaza:null, docenteId:null,
     fechaIngreso:new Date().toISOString().split('T')[0],
@@ -2900,6 +2902,7 @@ function abrirMiLegajoPendiente(tab){
         ${fg('Lugar de nacimiento','fmp-lugarNac',doc.lugarNac||'')}
         ${fg('Nacionalidad','fmp-nacionalidad',doc.nacionalidad||'')}
       </div>
+      ${rol==='alumno'?'':estadoCivilSelect('fmp-estadoCivil',doc.estadoCivil||'')}
       ${formGroup('Sexo',`<select id="fmp-sexo" class="form-input"><option value=""${!doc.sexo?' selected':''}>— Seleccionar —</option><option value="M"${doc.sexo==='M'?' selected':''}>Masculino</option><option value="F"${doc.sexo==='F'?' selected':''}>Femenino</option></select>`)}
       ${fg('Domicilio actual','fmp-domicilio',doc.domicilio||'')}
       <div class="form-grid-2">
@@ -3038,6 +3041,7 @@ function guardarMiLegajoPendiente(tab){
       dni:g('fmp-dni'), cuil:g('fmp-cuil')!==undefined?g('fmp-cuil'):doc.cuil,
       fechaNac:g('fmp-fechaNac'), lugarNac:g('fmp-lugarNac'), sexo:g('fmp-sexo'),
       nacionalidad:g('fmp-nacionalidad'), domicilio:g('fmp-domicilio'),
+      estadoCivil:g('fmp-estadoCivil')!==undefined?g('fmp-estadoCivil'):doc.estadoCivil,
       telefono:g('fmp-telefono'), email:g('fmp-email'),
     });
   } else if(tab==='tutor'){
@@ -9937,7 +9941,7 @@ function ctTraerHallazgo(i){
     const src=h.tipo==='preceptor'?h.obj:Object.assign({},h.dp,{nombre:h.obj.nombre});
     const nombre=(src.apellido&&src.nombres)?src.apellido+', '+src.nombres:(src.nombre||'');
     id=uid();
-    const campos=['apellido','nombres','dni','cuil','fechaNac','lugarNac','nacionalidad','domicilio','telefono','email','sexo','tituloHab','institucionTit','añoEgreso','otrosTitulos','cursos','cbu','banco','grupoSang','obraSocial','medico','alergias','medicamentos','discapacidad','obs'];
+    const campos=['apellido','nombres','dni','cuil','fechaNac','lugarNac','nacionalidad','estadoCivil','domicilio','telefono','email','sexo','tituloHab','institucionTit','añoEgreso','otrosTitulos','cursos','cbu','banco','grupoSang','obraSocial','medico','alergias','medicamentos','discapacidad','obs'];
     const nuevo={id,nombre,materia:mat,estado:'activo',cargo:'',horas:0,fechaIngreso:new Date().toISOString().split('T')[0]};
     campos.forEach(c=>{ if(src[c]!=null&&src[c]!=='') nuevo[c]=src[c]; });
     if(h.tipo==='preceptor') nuevo.otrasInstituciones=[{nombre:h.inst,cargo:'Preceptor/a',materia:'',horas:0,desde:h.obj.fechaIngreso||'',hasta:'',estado:'activa'}];
@@ -13468,7 +13472,7 @@ function abrirLegajoAdmin(docId, tab='situacion'){
         ${fgRO('Fecha Nacimiento', fmtDate(doc.fechaNac))}
       </div>
       <div class="form-grid-3">
-        ${fgRO('Estado Civil', '—')}
+        ${fgRO('Estado Civil', doc.estadoCivil||'')}
         <div></div><div></div>
       </div>
       <div class="form-grid-2">
@@ -13719,6 +13723,7 @@ function abrirLegajoPropio(docId, tab='personal'){
         ${fg('Lugar de nacimiento','fd-lugarNac',doc.lugarNac)}
         ${fg('Nacionalidad','fd-nacionalidad',doc.nacionalidad)}
       </div>
+      ${estadoCivilSelect('fd-estadoCivil',doc.estadoCivil||'')}
       ${formGroup('Sexo',`<select id="fd-sexo" class="form-input"><option value=""${!doc.sexo?' selected':''}>— Seleccionar —</option><option value="M"${doc.sexo==='M'?' selected':''}>Masculino</option><option value="F"${doc.sexo==='F'?' selected':''}>Femenino</option></select>`)}
       ${fg('Domicilio actual','fd-domicilio',doc.domicilio)}
       <div class="form-grid-2">
@@ -13882,7 +13887,7 @@ function guardarLegajoDocente(docId, tab){
       nombre: ap&&nom ? `${ap}, ${nom}` : DB.docentes[idx].nombre,
       dni:g('fd-dni'), cuil:g('fd-cuil2')||g('fd-cuil'),
       fechaNac:g('fd-fechaNac'), lugarNac:g('fd-lugarNac'),
-      nacionalidad:g('fd-nacionalidad'), domicilio:g('fd-domicilio'),
+      nacionalidad:g('fd-nacionalidad'), domicilio:g('fd-domicilio'), estadoCivil:g('fd-estadoCivil'),
       telefono:g('fd-telefono'), email:g('fd-email'), sexo:g('fd-sexo'),
       banco:g('fd-banco'), cbu:g('fd-cbu'), obs:g('fd-obs'),
     });
@@ -15124,6 +15129,7 @@ function abrirLegajoPropioPrec(precId, tab='personal', origen='propio'){
         ${fg('Lugar de nacimiento','fp-lugarNac',prec.lugarNac||'')}
         ${fg('Nacionalidad','fp-nacionalidad',prec.nacionalidad||'')}
       </div>
+      ${estadoCivilSelect('fp-estadoCivil',prec.estadoCivil||'')}
       ${formGroup('Sexo',`<select id="fp-sexo" class="form-input"><option value=""${!prec.sexo?' selected':''}>— Seleccionar —</option><option value="M"${prec.sexo==='M'?' selected':''}>Masculino</option><option value="F"${prec.sexo==='F'?' selected':''}>Femenino</option></select>`)}
       ${fg('Domicilio actual','fp-domicilio',prec.domicilio||'')}
       <div class="form-grid-2">
@@ -15291,7 +15297,7 @@ function guardarLegajoPreceptor(precId, tab, origen='propio'){
       nombre: ap&&nom ? `${ap}, ${nom}` : DB.preceptores[idx].nombre,
       dni:g('fp-dni'), cuil:g('fp-cuil2')||g('fp-cuil'),
       fechaNac:g('fp-fechaNac'), lugarNac:g('fp-lugarNac'),
-      nacionalidad:g('fp-nacionalidad'), domicilio:g('fp-domicilio'),
+      nacionalidad:g('fp-nacionalidad'), domicilio:g('fp-domicilio'), estadoCivil:g('fp-estadoCivil'),
       telefono:g('fp-telefono'), email:g('fp-email'), sexo:g('fp-sexo'),
       banco:g('fp-banco'), cbu:g('fp-cbu'), obs:g('fp-obs'),
     });
