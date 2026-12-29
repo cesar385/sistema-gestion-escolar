@@ -58,3 +58,20 @@ La prueba `pruebas/armado.test.js` hace lo mismo y falla si alguien editó `inde
 | `32-academico-por-materia.js` | Notas y asistencia por materia |
 | `33-portales-alumno-familia.js` | Portales alumno y familia (versión nueva), cambio de portal |
 | `34-mi-credencial.js` | Mi credencial, datos de SAGE, y todo lo que se unifica por DNI entre instituciones: credenciales, cuentas de usuario, datos personales |
+
+## Pruebas
+
+Antes de subir un cambio, armá y corré todas las pruebas:
+
+```
+npm i jsdom@24          # sólo la primera vez
+node herramientas/armar.js
+bash pruebas/correr-todo.sh
+```
+
+| Prueba | Qué controla |
+|---|---|
+| `pruebas/armado.test.js` | Que `index.html` esté al día con `src/` |
+| `pruebas/roles.test.js` | Roles, permisos y datos de agentes con cargos en varias instituciones |
+| `pruebas/cliente.test.js` | Comportamiento en el navegador (sesión, sincronización) |
+| `pruebas/circuitos.test.js` | Circuitos completos: cargar trámite con el asistente, aprobar y rechazar licencias, traer datos por DNI, validar y rechazar antecedentes, emitir credencial, cambiar de portal, datos personales unificados |
