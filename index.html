@@ -3044,6 +3044,7 @@ function guardarMiLegajoPendiente(tab){
       estadoCivil:g('fmp-estadoCivil')!==undefined?g('fmp-estadoCivil'):doc.estadoCivil,
       telefono:g('fmp-telefono'), email:g('fmp-email'),
     });
+    try{ sgePropagarDatosPersonales(doc); }catch(e){}
   } else if(tab==='tutor'){
     Object.assign(doc,{tutorNombre:g('fmp-tutorNombre'),tutorDni:g('fmp-tutorDni'),tutorParentesco:g('fmp-tutorParentesco'),tutorTelefono:g('fmp-tutorTelefono'),tutorEmail:g('fmp-tutorEmail')});
   } else if(tab==='formacion'){
@@ -4931,6 +4932,7 @@ function checkDesignacionesVencidas(){
   conjuntos.forEach(data=>{ ['designaciones','plazas'].forEach(k=>(data[k]||[]).forEach(x=>{ if(x&&x.caracter==='STF'){ x.caracter='Sup. Término Fijo'; cambios++; } })); });
   try{ cambios+=sgeUnificarAntiguedades(); }catch(e){}
   try{ cambios+=sgeVincularUsuariosPorDni(); }catch(e){}
+  try{ cambios+=sgeCompletarDatosPersonales(); }catch(e){}
   try{ cambios+=sgeUnificarCredenciales(); }catch(e){}
   conjuntos.forEach(data=>{
     (data.designaciones||[]).forEach(d=>{
@@ -13891,6 +13893,7 @@ function guardarLegajoDocente(docId, tab){
       telefono:g('fd-telefono'), email:g('fd-email'), sexo:g('fd-sexo'),
       banco:g('fd-banco'), cbu:g('fd-cbu'), obs:g('fd-obs'),
     });
+    try{ sgePropagarDatosPersonales(DB.docentes[idx]); }catch(e){}
   } else if(tab==='antecedentes'){
     Object.assign(DB.docentes[idx],{
       tituloHab:g('fd-tituloHab'), institucionTit:g('fd-institucionTit'), añoEgreso:g('fd-añoEgreso'),
@@ -15301,6 +15304,7 @@ function guardarLegajoPreceptor(precId, tab, origen='propio'){
       telefono:g('fp-telefono'), email:g('fp-email'), sexo:g('fp-sexo'),
       banco:g('fp-banco'), cbu:g('fp-cbu'), obs:g('fp-obs'),
     });
+    try{ sgePropagarDatosPersonales(DB.preceptores[idx]); }catch(e){}
   } else if(tab==='antecedentes'){
     Object.assign(DB.preceptores[idx],{
       tituloHab:g('fp-tituloHab'), institucionTit:g('fp-institucionTit'), añoEgreso:g('fp-añoEgreso'),
@@ -18168,6 +18172,34 @@ function crdCredencialTabHTML(ag,rc){
 // Si una cuenta de docente o preceptor/a no está vinculada (o le falta alguna
 // institución) y hay un legajo con su mismo DNI en una institución, se vinculan:
 // así el usuario ve su legajo, designaciones y servicios sin pasos manuales.
+// ── Datos personales iguales en todos los legajos de la misma persona ─────
+// Una persona (mismo DNI) puede tener legajo en varias instituciones y una
+// cuenta de usuario. Al guardar sus datos personales en uno, se copian a los
+// demás; y los campos vacíos se completan con lo cargado en otro legajo.
+const SGE_DP_CAMPOS=['apellido','nombres','cuil','fechaNac','lugarNac','nacionalidad','estadoCivil','domicilio','telefono','email','sexo'];
+function sgeFichasDePersona(dni){
+  const out=[]; if(!dni) return out;
+  Object.keys(INST_DATA||{}).forEach(k=>{ const D=INST_DATA[k]; if(!D) return;
+    ['docentes','preceptores'].forEach(c=>(D[c]||[]).forEach(x=>{ if(_normDni(x.dni)===dni) out.push(x); })); });
+  (USUARIOS||[]).forEach(u=>{ const dp=u&&u.datosPersonales; if(dp&&_normDni(dp.dni||u.dni)===dni) out.push(dp); });
+  return out;
+}
+function sgePropagarDatosPersonales(origen){
+  if(!origen) return 0; const dni=_normDni(origen.dni); let n=0;
+  sgeFichasDePersona(dni).forEach(f=>{ if(f===origen) return;
+    SGE_DP_CAMPOS.forEach(c=>{ const v=origen[c]; if(v!=null&&v!==''&&f[c]!==v){ f[c]=v; n++; } });
+    if(f.apellido&&f.nombres&&'nombre' in f) f.nombre=f.apellido+', '+f.nombres; });
+  return n;
+}
+function sgeCompletarDatosPersonales(){
+  const dnis=new Set(); let n=0;
+  Object.keys(INST_DATA||{}).forEach(k=>{ const D=INST_DATA[k]; if(!D) return; ['docentes','preceptores'].forEach(c=>(D[c]||[]).forEach(x=>{ const d=_normDni(x.dni); if(d) dnis.add(d); })); });
+  dnis.forEach(dni=>{ const F=sgeFichasDePersona(dni); if(F.length<2) return;
+    SGE_DP_CAMPOS.forEach(c=>{ const lleno=F.find(f=>f[c]!=null&&f[c]!==''); if(!lleno) return;
+      F.forEach(f=>{ if(f[c]==null||f[c]===''){ f[c]=lleno[c]; n++; } }); }); });
+  return n;
+}
+
 function sgeVincularUsuariosPorDni(){
   let cambios=0;
   (USUARIOS||[]).forEach(u=>{
